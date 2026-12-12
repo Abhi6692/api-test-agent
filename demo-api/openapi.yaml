@@ -1,0 +1,129 @@
+openapi: 3.0.3
+info:
+  title: Acme Orders API (demo)
+  version: 1.0.0
+  description: Fictional order service used to demo api-test-agent. It ships with four planted bugs.
+servers:
+  - url: http://localhost:3000
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Product:
+      type: object
+      required: [id, name, price]
+      properties:
+        id: { type: string, example: backpack }
+        name: { type: string }
+        price: { type: integer, minimum: 0 }
+    NewOrder:
+      type: object
+      required: [productId, quantity, email]
+      additionalProperties: false
+      properties:
+        productId:
+          type: string
+          enum: [backpack, bottle, jacket, lamp]
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+          description: Units to order. Must be between 1 and 10.
+        email:
+          type: string
+          format: email
+          maxLength: 80
+        couponCode:
+          type: string
+          minLength: 4
+          maxLength: 12
+          pattern: '^[A-Z0-9]+$'
+          description: Optional coupon. SAVE10 gives 10% off.
+    Order:
+      type: object
+      required: [id, productId, quantity, email, total, status, createdAt]
+      properties:
+        id: { type: string }
+        productId: { type: string }
+        quantity: { type: integer, minimum: 1 }
+        email: { type: string, format: email }
+        total: { type: integer, minimum: 0, description: Total in paise after discount }
+        status: { type: string, enum: [placed, cancelled] }
+        createdAt: { type: string, format: date-time }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+paths:
+  /products:
+    get:
+      operationId: listProducts
+      summary: List products
+      responses:
+        '200':
+          description: Products
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Product' } }
+  /orders:
+    post:
+      operationId: createOrder
+      summary: Place an order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewOrder' }
+            example: { productId: backpack, quantity: 2, email: asha@example.com }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /orders/{orderId}:
+    parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+        x-create-with: createOrder
+    get:
+      operationId: getOrder
+      summary: Get an order
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      operationId: cancelOrder
+      summary: Cancel an order (staff only)
+      security:
+        - bearer: []
+      responses:
+        '204': { description: Cancelled }
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }

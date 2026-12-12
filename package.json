@@ -1,0 +1,46 @@
+{
+  "name": "api-test-agent",
+  "version": "1.0.0",
+  "description": "Point it at an OpenAPI spec. It generates and runs positive, negative, boundary and auth tests, and reports the bugs it finds. Claude adds business-logic cases and writes the bug reports.",
+  "type": "module",
+  "bin": {
+    "api-agent": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "demo-api": "tsx demo-api/server.ts",
+    "agent": "tsx src/cli.ts",
+    "demo": "tsx src/cli.ts run --spec demo-api/openapi.yaml --base-url http://localhost:3000 --out reports"
+  },
+  "keywords": [
+    "api-testing",
+    "openapi",
+    "swagger",
+    "contract-testing",
+    "negative-testing",
+    "ai-agent",
+    "claude",
+    "sdet",
+    "qa"
+  ],
+  "author": "Abhishek Sarkar",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "commander": "^15.1.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Hunt bugs in the demo API (4 planted)
+        run: |
+          npx tsx demo-api/server.ts &
+          sleep 2
+          # --fail-on none: finding the planted bugs is the expected outcome here
+          npx tsx src/cli.ts run -s demo-api/openapi.yaml -b http://localhost:3000 -a "Bearer demo-staff-token" \
+            --fail-on none ${{ env.ANTHROPIC_API_KEY != '' && '--ai' || '' }} -o reports/buggy
+          test "$(node -e 'console.log(require("./reports/buggy/findings.json").length)')" -ge 4
+
+      - name: Same suite against the fixed API must be clean
+        run: |
+          PORT=3001 npx tsx demo-api/server.ts --fixed &
+          sleep 2
+          npx tsx src/cli.ts run -s demo-api/openapi.yaml -b http://localhost:3001 -a "Bearer demo-staff-token" --fail-on low -o reports/fixed
+
+      - name: Job summary
+        if: always()
+        run: cat reports/buggy/report.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: api-test-reports
+          path: reports/
