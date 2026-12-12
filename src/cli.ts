@@ -4,12 +4,11 @@ import { join } from 'node:path';
 import { Command } from 'commander';
 import { loadSpec } from './spec.js';
 import { generateAll } from './generate.js';
-import { Runner, toFindings } from './runner.js';
+import { Runner, shouldFail, toFindings } from './runner.js';
 import { toJUnit, toMarkdown } from './report.js';
 import { Claude, suggestCases, writeBugReports } from './ai.js';
-import type { Severity, TestCase } from './types.js';
+import type { TestCase } from './types.js';
 
-const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, none: 99 };
 
 const program = new Command().name('api-agent').description('Generate and run API tests from an OpenAPI spec, and report the bugs found.');
 
@@ -64,8 +63,7 @@ program
     for (const f of findings) console.log(`  ${f.severity.toUpperCase().padEnd(8)} ${f.title}`);
     console.log(`\nReport: ${join(o.out, 'report.md')}`);
 
-    const threshold = RANK[o.failOn as Severity | 'none'] ?? RANK.high;
-    process.exitCode = findings.some((f) => RANK[f.severity] <= threshold) ? 1 : 0;
+    process.exitCode = shouldFail(findings.map((f) => f.severity), o.failOn) ? 1 : 0;
   });
 
 program.parseAsync().catch((err: Error) => {

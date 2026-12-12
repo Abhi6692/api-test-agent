@@ -204,3 +204,10 @@ function expectedText(c: TestCase): string {
     case 'not-found': return '404';
   }
 }
+
+/** Exit-code policy: fail when any finding is at or above the threshold; "none" never fails. */
+export function shouldFail(severities: Severity[], failOn: string): boolean {
+  if (failOn === 'none') return false;
+  if (!(failOn in RANK)) throw new Error(`--fail-on must be one of critical, high, medium, low, none (got "${failOn}")`);
+  return severities.some((s) => RANK[s] <= RANK[failOn as Severity]);
+}

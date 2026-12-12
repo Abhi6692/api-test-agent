@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApi, STAFF_TOKEN } from '../demo-api/server.js';
 import { loadSpec, parseSpec } from '../src/spec.js';
 import { generateAll, generateCases } from '../src/generate.js';
-import { judge, Runner, toFindings, validateBody } from '../src/runner.js';
+import { judge, Runner, shouldFail, toFindings, validateBody } from '../src/runner.js';
 import { sample, stringOfLength } from '../src/samples.js';
 import { parseSuggestedCases, suggestCases, writeBugReports } from '../src/ai.js';
 import { toJUnit, toMarkdown } from '../src/report.js';
@@ -77,6 +77,16 @@ describe('judging responses', () => {
   });
   it('flags undocumented status codes', () => {
     expect(judge(createOrder, c, 422, { error: 'x' })).toContain('Status 422 is not documented for createOrder');
+  });
+});
+
+describe('exit-code policy', () => {
+  it('fails at or above the threshold, never with "none"', () => {
+    expect(shouldFail(['medium'], 'high')).toBe(false);
+    expect(shouldFail(['medium', 'critical'], 'high')).toBe(true);
+    expect(shouldFail(['low'], 'low')).toBe(true);
+    expect(shouldFail(['critical'], 'none')).toBe(false);
+    expect(() => shouldFail([], 'severe')).toThrow(/--fail-on/);
   });
 });
 
