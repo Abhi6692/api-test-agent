@@ -1,5 +1,7 @@
 # api-test-agent
 
+> **A newer version is part of [ai-qe-toolkit](https://github.com/Abhi6692/ai-qe-toolkit#api-tester).** On 9 sample APIs it had never seen, it found 157 of 199 planted bugs. This version found 81.
+
 [![CI](https://github.com/Abhi6692/api-test-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhi6692/api-test-agent/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6)
 ![OpenAPI](https://img.shields.io/badge/OpenAPI-3.x-6BA539)
